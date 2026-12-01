@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GD Demonlist PL — Pointercrate Style</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome dla ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        pc: {
+                            bg: '#0e1015',
+                            surface: '#161922',
+                            card: '#1c202b',
+                            hover: '#242938',
+                            border: '#2a3042',
+                            accent: '#6366f1',
+                            accentHover: '#4f46e5',
+                            crimson: '#ef4444',
+                            gold: '#f59e0b',
+                            silver: '#94a3b8',
+                            bronze: '#d97706'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0e1015;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e1015;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a3042;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4760;
+        }
+        .level-card {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .level-card:hover {
+            transform: translateY(-2px);
+            border-color: #6366f1;
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15);
+        }
+        .demon-badge {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(153, 27, 27, 0.3));
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Pasek ostrzegawczy Time Machine (widoczny tylko podczas przeglądania archiwum) -->
+    <div id="timeMachineBanner" class="hidden bg-amber-600/95 backdrop-blur-md text-white px-4 py-3 sticky top-0 z-50 border-b border-amber-400/50 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-sm sm:text-base font-medium">
+                <i class="fa-solid fa-clock-rotate-left text-xl animate-pulse"></i>
+                <span>Przeglądasz archiwalną wersję: <strong id="tmBannerName" class="underline decoration-amber-200">Nazwa</strong> <span id="tmBannerDate" class="text-xs opacity-90 ml-1"></span></span>
+            </div>
+            <button onclick="exitTimeMachine()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition shadow flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-arrow-left"></i> Wróć do obecnej Demonlisty
+            </button>
+        </div>
+    </div>
+
+    <!-- Główny pasek nawigacji -->
+    <header class="bg-pc-surface/90 backdrop-blur-lg border-b border-pc-border sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex flex-wrap items-center justify-between min-h-[4.25rem] py-2 gap-3">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('demonlist')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 via-indigo-600 to-purple-700 flex items-center justify-center shadow-lg shadow-indigo-500/20 border border-white/10">
+                        <i class="fa-solid fa-skull text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+                            DEMONLIST <span class="text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md">PL</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-400 hidden sm:block">Oficjalny Ranking Najtrudniejszych Poziomów</p>
+                    </div>
+                </div>
+
+                <!-- Nawigacja Zakładek -->
+                <nav class="flex items-center gap-1 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center bg-pc-bg/80 p-1 rounded-xl border border-pc-border">
+                    <button id="tab-btn-demonlist" onclick="switchTab('demonlist')" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-pc-accent text-white shadow">
+                        <i class="fa-solid fa-list-ol"></i>
+                        <span>Demonlista</span>
+                    </button>
+                    <button id="tab-btn-leaderboard" onclick="switchTab('leaderboard')" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-pc-card">
+                        <i class="fa-solid fa-trophy"></i>
+                        <span>Leaderboard</span>
+                    </button>
+                    <button id="tab-btn-timemachine" onclick="switchTab('timemachine')" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-pc-card">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>Time Machine</span>
+                    </button>
+                </nav>
+
+                <!-- Status Admina / Przycisk Logowania -->
+                <div class="flex items-center gap-2 order-2 lg:order-3">
+                    <div id="syncIndicator" class="hidden sm:flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg" title="Połączono z bazą na żywo">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Live DB</span>
+                    </div>
+
+                    <button id="adminLoginBtn" onclick="openAdminLoginModal()" class="bg-pc-card hover:bg-pc-hover text-slate-200 border border-pc-border px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-shield-halved text-indigo-400"></i>
+                        <span>Zaloguj jako Admin</span>
+                    </button>
+
+                    <div id="adminActiveControls" class="hidden flex items-center gap-2">
+                        <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-unlock-keyhole"></i>
+                            <span class="hidden sm:inline">Tryb Admina Aktywny</span>
+                            <span class="sm:hidden">Admin</span>
+                        </span>
+                        <button onclick="logoutAdmin()" class="bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold transition" title="Wyloguj">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główna zawartość aplikacji -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- Ekran ładowania -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-24 text-center">
+            <div class="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
+            <p class="text-slate-300 font-medium">Łączenie z bazą danych Demonlisty...</p>
+            <p class="text-xs text-slate-500 mt-1">Synchronizacja poziomów, rekordów i archiwum</p>
+        </div>
+
+        <!-- ZAKŁADKA 1: DEMONLISTA -->
+        <section id="view-demonlist" class="hidden space-y-6 animate-slide-in">
+            <!-- Nagłówek sekcji + Wyszukiwarka + Przycisk Admina -->
+            <div class="bg-pc-surface border border-pc-border rounded-2xl p-4 sm:p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 id="listTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Obecna Demonlista</h2>
+                        <p class="text-sm text-slate-400 mt-1">Kliknij dowolny poziom, aby zobaczyć szczegóły, ID, muzykę oraz listę zwycięzców i rekordów.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="relative flex-1 sm:flex-none">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="levelSearchInput" oninput="renderDemonlist()" placeholder="Szukaj levelu lub twórcy..." class="w-full sm:w-64 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                        </div>
+                        <button id="addLevelBtn" onclick="openLevelFormModal()" class="hidden admin-only bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition shadow-lg shadow-indigo-600/20 flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Dodaj Nowy Level</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pasek narzędzi szybkiego zapisu dla Admina -->
+                <div id="adminQuickBar" class="hidden admin-only mt-4 pt-4 border-t border-pc-border flex flex-wrap items-center justify-between gap-3 bg-indigo-950/20 p-3 rounded-xl">
+                    <div class="text-xs text-indigo-300 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-indigo-400"></i>
+                        <span>Wszystkie zmiany pozycji, edycja leveli i rekordów są automatycznie synchronizowane z bazą dla wszystkich odwiedzających.</span>
+                    </div>
+                    <button onclick="forceSaveToServer()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Zapisz zmiany na serwerze</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kontener kart leveli -->
+            <div id="levelsContainer" class="space-y-3.5">
+                <!-- Generowane dynamicznie przez JS -->
+            </div>
+
+            <!-- Pusty stan -->
+            <div id="emptyLevelsState" class="hidden bg-pc-surface border border-pc-border rounded-2xl p-12 text-center">
+                <i class="fa-solid fa-ghost text-4xl text-slate-600 mb-3"></i>
+                <h3 class="text-lg font-bold text-slate-300">Brak poziomów do wyświetlenia</h3>
+                <p class="text-sm text-slate-500 mt-1">Nie znaleziono leveli spełniających kryteria lub lista jest obecnie pusta.</p>
+            </div>
+        </section>
+
+        <!-- ZAKŁADKA 2: LEADERBOARD -->
+        <section id="view-leaderboard" class="hidden space-y-6 animate-slide-in">
+            <div class="bg-pc-surface border border-pc-border rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                            <i class="fa-solid fa-trophy text-amber-400"></i>
+                            <span>Ranking Graczy (Leaderboard)</span>
+                        </h2>
+                        <p class="text-sm text-slate-400 mt-1">Punkty są automatycznie sumowane z obecnej Demonlisty.</p>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="playerSearchInput" oninput="renderLeaderboard()" placeholder="Szukaj gracza..." class="w-full sm:w-64 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Wyjaśnienie punktacji -->
+                <div class="mt-4 p-3.5 rounded-xl bg-pc-bg/80 border border-pc-border text-xs text-slate-300 flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span><strong>Ukończenie (100%):</strong> 100% punktów bazowych levelu.</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                        <span><strong>Progres (od progu % do 99%):</strong> proporcjonalnie od 35% do 75% punktów bazowych w zależności od wyniku.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista graczy w rankingu -->
+            <div id="leaderboardContainer" class="space-y-3">
+                <!-- Generowane dynamicznie -->
+            </div>
+        </section>
+
+        <!-- ZAKŁADKA 3: TIME MACHINE -->
+        <section id="view-timemachine" class="hidden space-y-6 animate-slide-in">
+            <div class="bg-pc-surface border border-pc-border rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
+                            <span>Time Machine — Archiwum Listy</span>
+                        </h2>
+                        <p class="text-sm text-slate-400 mt-1">Cofnij się w czasie i zobacz, jak wyglądała Demonlista w przeszłości.</p>
+                    </div>
+                </div>
+
+                <!-- Panel Admina: Zapisz nową migawkę -->
+                <div id="tmAdminCreateBox" class="hidden admin-only mt-5 pt-5 border-t border-pc-border">
+                    <h3 class="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-camera"></i> Zapisz obecną Demonlistę jako kopię historyczną
+                    </h3>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="newSnapshotName" placeholder="Np. Lista Grudzień 2026 / Przed dodaniem Acherona..." class="flex-1 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+                        <button onclick="createSnapshot()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Zapisz kopię w Time Machine</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista zapisanych migawek -->
+            <div id="snapshotsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Generowane dynamicznie -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Stopka -->
+    <footer class="border-t border-pc-border bg-pc-surface/50 py-6 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-skull text-indigo-500"></i>
+                <span>GD Demonlist PL — Inspirowane Pointercrate. Nieoficjalny projekt społecznościowy Geometry Dash.</span>
+            </div>
+            <div id="footerStats" class="font-mono text-slate-400">
+                Poziomów: 0 | Zarejestrowanych rekordów: 0
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALE ==================== -->
+
+    <!-- MODAL 1: Logowanie Admina -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-slide-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-indigo-400"></i> Panel Administratora
+                </h3>
+                <button onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-400 mb-4">Podaj hasło administratora, aby odblokować edycję poziomów, zmianę miejsc, dodawanie rekordów oraz zarządzanie Time Machine.</p>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase mb-1.5">Hasło Administratora</label>
+                    <input type="password" id="adminPasswordInput" required placeholder="Wpisz hasło..." class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none">
+                    <p id="loginErrorMsg" class="hidden text-xs text-red-400 mt-2"><i class="fa-solid fa-circle-exclamation mr-1"></i> Nieprawidłowe hasło administratora!</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('adminLoginModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-pc-card transition">Anuluj</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition shadow-lg">Zaloguj się</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Szczegóły Levelu + Rekordy Graczy -->
+    <div id="levelDetailModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-3xl w-full my-auto shadow-2xl overflow-hidden animate-slide-in">
+            <!-- Baner ze zdjęciem -->
+            <div class="relative h-48 sm:h-60 w-full bg-pc-bg overflow-hidden">
+                <img id="detailImg" src="" alt="Level Thumbnail" class="w-full h-full object-cover opacity-80">
+                <div class="absolute inset-0 bg-gradient-to-t from-pc-surface via-pc-surface/40 to-transparent"></div>
+                
+                <button onclick="closeModal('levelDetailModal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition border border-white/10">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+                <div class="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="detailRank" class="bg-indigo-600 text-white font-mono font-extrabold text-sm px-2.5 py-0.5 rounded-lg shadow">#1</span>
+                            <span id="detailDifficulty" class="demon-badge text-red-300 text-xs font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wide">Extreme Demon</span>
+                        </div>
+                        <h3 id="detailName" class="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow">Nazwa Levelu</h3>
+                    </div>
+                    <div class="text-right bg-black/60 backdrop-blur-md border border-white/10 px-3.5 py-2 rounded-xl">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">Punkty za 100%</div>
+                        <div id="detailPoints" class="text-lg font-mono font-bold text-amber-400">350.00 pkt</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informacje szczegółowe -->
+            <div class="p-5 sm:p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-pc-bg p-3 rounded-xl border border-pc-border">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">Twórca (Creator)</div>
+                        <div id="detailCreator" class="text-sm font-bold text-white mt-0.5 truncate">-</div>
+                    </div>
+                    <div class="bg-pc-bg p-3 rounded-xl border border-pc-border">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">Weryfikator</div>
+                        <div id="detailVerifier" class="text-sm font-bold text-white mt-0.5 truncate">-</div>
+                    </div>
+                    <div class="bg-pc-bg p-3 rounded-xl border border-pc-border">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">ID Poziomu</div>
+                        <button onclick="copyLevelId()" class="text-sm font-mono font-bold text-indigo-400 hover:text-indigo-300 mt-0.5 flex items-center gap-1.5" title="Kliknij, aby skopiować ID">
+                            <span id="detailLevelId">00000000</span>
+                            <i class="fa-regular fa-copy text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="bg-pc-bg p-3 rounded-xl border border-pc-border">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">Próg zapisu</div>
+                        <div id="detailReqPercent" class="text-sm font-mono font-bold text-emerald-400 mt-0.5">od 78%</div>
+                    </div>
+                </div>
+
+                <!-- Muzyka -->
+                <div class="bg-pc-bg/80 p-3.5 rounded-xl border border-pc-border flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-music"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[11px] text-slate-400 uppercase font-semibold">Muzyka / Ścieżka dźwiękowa</div>
+                        <div id="detailMusic" class="text-sm font-semibold text-slate-200 truncate">-</div>
+                    </div>
+                </div>
+
+                <!-- Panel Admina: Dodaj rekord gracza do tego levelu -->
+                <div id="detailAdminRecordForm" class="hidden admin-only bg-indigo-950/25 border border-indigo-500/30 rounded-xl p-4 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus"></i> Dodaj przejście / progres gracza
+                    </h4>
+                    <form onsubmit="handleAddRecord(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <input type="text" id="recPlayerName" required placeholder="Nick gracza" class="sm:col-span-4 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                        <input type="number" id="recPercent" required min="1" max="100" value="100" placeholder="%" class="sm:col-span-2 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none">
+                        <input type="url" id="recVideoUrl" placeholder="Link YouTube/wideo (opcjonalnie)" class="sm:col-span-4 bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                        <button type="submit" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg py-2 px-3 text-sm transition">Dodaj</button>
+                    </form>
+                    <p id="recordThresholdHint" class="text-[11px] text-slate-400">Wymagany procent dla tego levelu: min. 78% (jako Admin możesz też zapisać dowolny wynik).</p>
+                </div>
+
+                <!-- Lista rekordów graczy -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-users text-indigo-400"></i>
+                            <span>Zapisani Gracze (Records)</span>
+                            <span id="detailRecordsCount" class="text-xs font-mono bg-pc-bg border border-pc-border px-2 py-0.5 rounded-full text-slate-300">0</span>
+                        </h4>
+                    </div>
+                    <div id="detailRecordsList" class="space-y-2">
+                        <!-- Rekordy generowane przez JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Dodawanie / Edycja Levelu (Admin) -->
+    <div id="levelFormModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-2xl w-full my-auto p-6 shadow-2xl animate-slide-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="levelFormTitle" class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-indigo-400"></i> Dodaj Nowy Level
+                </h3>
+                <button onclick="closeModal('levelFormModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSaveLevel(event)" class="space-y-4">
+                <input type="hidden" id="editLevelIdField">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Nazwa Levelu *</label>
+                        <input type="text" id="formLevelName" required placeholder="np. Tidal Wave" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Miejsce na liście *</label>
+                        <input type="number" id="formLevelRank" required min="1" value="1" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">URL Zdjęcia / Miniaturki</label>
+                    <input type="url" id="formLevelImage" placeholder="https://i.ytimg.com/vi/..." class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Twórca (Creator) *</label>
+                        <input type="text" id="formLevelCreator" required placeholder="np. OniLink" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Zweryfikował (Verifier) *</label>
+                        <input type="text" id="formLevelVerifier" required placeholder="np. Zoink" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">ID Levelu *</label>
+                        <input type="text" id="formLevelGdId" required placeholder="np. 86407629" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Difficulty *</label>
+                        <select id="formLevelDifficulty" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="Extreme Demon">Extreme Demon</option>
+                            <option value="Top 1 Extreme Demon">Top 1 Extreme Demon</option>
+                            <option value="Insane Demon">Insane Demon</option>
+                            <option value="Hard Demon">Hard Demon</option>
+                            <option value="Medium Demon">Medium Demon</option>
+                            <option value="Easy Demon">Easy Demon</option>
+                            <option value="Impossible / Silent">Impossible / Silent</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Muzyka (Nazwa utworu / Newgrounds ID) *</label>
+                    <input type="text" id="formLevelMusic" required placeholder="np. Shirobon - Born Survivor (ID: 681906)" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Punkty za 100% *</label>
+                        <input type="number" id="formLevelPoints" required min="1" step="0.01" value="250" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Wymagany % do zapisu (np. 78) *</label>
+                        <input type="number" id="formLevelReqPercent" required min="1" max="100" value="78" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-pc-border">
+                    <button type="button" onclick="closeModal('levelFormModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-pc-card transition">Anuluj</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-2.5 rounded-xl text-sm transition shadow-lg">Zapisz Level</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Szczegóły Gracza z Leaderboardu -->
+    <div id="playerDetailModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-xl w-full p-6 shadow-2xl animate-slide-in">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span id="playerModalRank" class="text-xs font-mono font-bold text-indigo-400 uppercase">Pozycja #1</span>
+                    <h3 id="playerModalName" class="text-2xl font-black text-white">Nick Gracza</h3>
+                </div>
+                <button onclick="closeModal('playerDetailModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="bg-pc-bg p-3.5 rounded-xl border border-pc-border mb-4 flex items-center justify-between">
+                <span class="text-sm text-slate-400">Łączna liczba punktów:</span>
+                <span id="playerModalPoints" class="text-xl font-mono font-extrabold text-amber-400">0.00 pkt</span>
+            </div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Zaliczone poziomy i progresy:</h4>
+            <div id="playerModalRecords" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                <!-- Generowane przez JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: Własne Okno Potwierdzenia (zamiast confirm()) -->
+    <div id="confirmDialogModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-slide-in">
+            <h3 id="confirmDialogTitle" class="text-lg font-bold text-white mb-2">Potwierdź operację</h3>
+            <p id="confirmDialogMessage" class="text-sm text-slate-300 mb-6">Czy na pewno chcesz wykonać tę akcję?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal('confirmDialogModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-pc-card transition">Anuluj</button>
+                <button id="confirmDialogBtn" class="bg-red-600 hover:bg-red-500 text-white font-semibold px-5 py-2 rounded-xl text-sm transition shadow">Potwierdź</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: Edycja nazwy migawki Time Machine -->
+    <div id="renameSnapshotModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-pc-surface border border-pc-border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-slide-in">
+            <h3 class="text-lg font-bold text-white mb-3">Zmień nazwę archiwum</h3>
+            <input type="hidden" id="renameSnapshotId">
+            <input type="text" id="renameSnapshotInput" class="w-full bg-pc-bg border border-pc-border focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('renameSnapshotModal')" class="px-4 py-2 rounded-xl text-sm text-slate-400 hover:text-white">Anuluj</button>
+                <button onclick="saveRenamedSnapshot()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2 rounded-xl text-sm">Zapisz nazwę</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Powiadomienie Toast -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== SKRYPT FIREBASE & LOGIKA APLIKACJI ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfiguracja środowiska
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gd-demonlist-pl';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // Stan aplikacji
+        let isAdmin = false;
+        let currentTab = 'demonlist';
+        let liveLevels = [];        // Aktualna lista z bazy
+        let snapshots = [];         // Lista migawek Time Machine
+        let activeSnapshot = null;  // Jeśli ustawione, przeglądamy wersję archiwalną
+        let selectedLevelId = null; // ID aktualnie otwartego levelu w modalu
+
+        const ADMIN_PASS = "Kacpronowice12345";
+        const FALLBACK_IMG = "https://placehold.co/600x340/161922/6366f1?text=Extreme+Demon+GD";
+
+        // Domyślne dane startowe (gdy baza jest całkowicie pusta)
+        const DEFAULT_LEVELS = [
+            {
+                id: "lvl_acheron",
+                rank: 1,
+                name: "Acheron",
+                image: "https://i.ytimg.com/vi/sBKR6aUorzA/maxresdefault.jpg",
+                creator: "ryamu & Riot",
+                verifier: "Zoink",
+                music: "DJVI - Thermodynamix (ID: 552502)",
+                gdId: "73667628",
+                difficulty: "Top 1 Extreme Demon",
+                points: 350,
+                reqPercent: 78,
+                records: [
+                    { id: "r1", player: "Zoink", percent: 100, video: "https://youtube.com" },
+                    { id: "r2", player: "Trick", percent: 100, video: "https://youtube.com" },
+                    { id: "r3", player: "Doggie", percent: 100, video: "https://youtube.com" },
+                    { id: "r4", player: "KacperGD", percent: 84, video: "" }
+                ]
+            },
+            {
+                id: "lvl_silent_clubstep",
+                rank: 2,
+                name: "Silent Clubstep",
+                image: "https://i.ytimg.com/vi/GR4OMkS3SN8/maxresdefault.jpg",
+                creator: "TheRealSailent",
+                verifier: "paqoe",
+                music: "DJ Nate - Clubstep (ID: 396093)",
+                gdId: "4125776",
+                difficulty: "Extreme Demon",
+                points: 310,
+                reqPercent: 74,
+                records: [
+                    { id: "r5", player: "paqoe", percent: 100, video: "https://youtube.com" },
+                    { id: "r6", player: "Zoink", percent: 100, video: "https://youtube.com" },
+                    { id: "r7", player: "Vision", percent: 89, video: "" }
+                ]
+            },
+            {
+                id: "lvl_slaughterhouse",
+                rank: 3,
+                name: "Slaughterhouse",
+                image: "https://i.ytimg.com/vi/kxyu23421/maxresdefault.jpg",
+                creator: "icedcave & more",
+                verifier: "Doggie",
+                music: "Crim3s - Lost (NONG)",
+                gdId: "27690100",
+                difficulty: "Extreme Demon",
+                points: 275,
+                reqPercent: 70,
+                records: [
+                    { id: "r8", player: "Doggie", percent: 100, video: "https://youtube.com" },
+                    { id: "r9", player: "SpaceUK", percent: 100, video: "" },
+                    { id: "r10", player: "Cursed", percent: 100, video: "" },
+                    { id: "r11", player: "KacperGD", percent: 100, video: "" }
+                ]
+            },
+            {
+                id: "lvl_abyss_of_darkness",
+                rank: 4,
+                name: "Abyss of Darkness",
+                image: "https://i.ytimg.com/vi/e8d20394/maxresdefault.jpg",
+                creator: "Exen",
+                verifier: "Cursed",
+                music: "F-777 - Ludicrous Speed (ID: 468882)",
+                gdId: "80614968",
+                difficulty: "Extreme Demon",
+                points: 240,
+                reqPercent: 75,
+                records: [
+                    { id: "r12", player: "Cursed", percent: 100, video: "" },
+                    { id: "r13", player: "Trick", percent: 91, video: "" }
+                ]
+            }
+        ];
+
+        // Inicjalizacja Firebase
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                console.warn("Brak konfiguracji Firebase — uruchamianie w trybie lokalnym demonstracyjnym.");
+                liveLevels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+                finishLoading();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                setupRealtimeListeners();
+            } catch (err) {
+                console.error("Błąd inicjalizacji Firebase:", err);
+                liveLevels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+                finishLoading();
+                showToast("Błąd połączenia z bazą, załadowano dane lokalne.", "error");
+            }
+        }
+
+        function setupRealtimeListeners() {
+            if (!db || !currentUser) return;
+
+            const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'demonlist_state', 'current');
+            const snapshotsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'demonlist_snapshots');
+
+            let initialLoaded = false;
+
+            // Nasłuch na aktualną Demonlistę (zmiany admina widoczne u wszystkich!)
+            onSnapshot(stateDocRef, async (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    liveLevels = Array.isArray(data.levels) ? data.levels : [];
+                    liveLevels.sort((a, b) => a.rank - b.rank);
+                } else {
+                    // Pierwsze uruchomienie: zapisz domyślne levele do Firestore
+                    liveLevels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+                    await persistLevelsToFirestore(true);
+                }
+
+                if (!initialLoaded) {
+                    initialLoaded = true;
+                    finishLoading();
+                } else {
+                    refreshCurrentViews();
+                }
+            }, (error) => {
+                console.error("Błąd nasłuchu Demonlisty:", error);
+                finishLoading();
+            });
+
+            // Nasłuch na migawki Time Machine
+            onSnapshot(snapshotsColRef, (querySnap) => {
+                const loadedSnapshots = [];
+                querySnap.forEach((docItem) => {
+                    loadedSnapshots.push({ id: docItem.id, ...docItem.data() });
+                });
+                // Sortowanie od najnowszych w pamięci
+                loadedSnapshots.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                snapshots = loadedSnapshots;
+                if (currentTab === 'timemachine') renderTimeMachine();
+            }, (error) => {
+                console.error("Błąd nasłuchu Time Machine:", error);
+            });
+        }
+
+        function finishLoading() {
+            document.getElementById('loadingState').classList.add('hidden');
+            switchTab(currentTab);
+            updateFooterStats();
+        }
+
+        // Zapis listy leveli do Firestore (współdzielone dla wszystkich użytkowników)
+        async function persistLevelsToFirestore(silent = false) {
+            // Normalizacja pozycji 1, 2, 3...
+            liveLevels.sort((a, b) => a.rank - b.rank);
+            liveLevels.forEach((lvl, idx) => {
+                lvl.rank = idx + 1;
+            });
+
+            refreshCurrentViews();
+
+            if (!db || !currentUser) {
+                if (!silent) showToast("Zapisano zmiany (tryb lokalny).", "success");
+                return;
+            }
+
+            try {
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'demonlist_state', 'current');
+                await setDoc(stateDocRef, {
+                    levels: liveLevels,
+                    updatedAt: Date.now()
+                });
+                if (!silent) {
+                    showToast("Zapisano zmiany na serwerze dla wszystkich użytkowników!", "success");
+                }
+            } catch (err) {
+                console.error("Błąd zapisu do Firestore:", err);
+                showToast("Nie udało się zapisać zmian w bazie!", "error");
+            }
+        }
+
+        window.forceSaveToServer = () => {
+            if (!isAdmin) return;
+            persistLevelsToFirestore(false);
+        };
+
+        // ==================== LOGOWANIE ADMINA ====================
+
+        window.openAdminLoginModal = () => {
+            document.getElementById('loginErrorMsg').classList.add('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+            openModal('adminLoginModal');
+            setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+        };
+
+        window.handleAdminLogin = (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('adminPasswordInput').value;
+            if (pass === ADMIN_PASS) {
+                isAdmin = true;
+                closeModal('adminLoginModal');
+                updateAdminUI();
+                showToast("Zalogowano jako Administrator! Tryb edycji odblokowany.", "success");
+            } else {
+                document.getElementById('loginErrorMsg').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = () => {
+            isAdmin = false;
+            updateAdminUI();
+            showToast("Wylogowano z trybu administratora.", "info");
+        };
+
+        function updateAdminUI() {
+            const loginBtn = document.getElementById('adminLoginBtn');
+            const activeControls = document.getElementById('adminActiveControls');
+            const adminElements = document.querySelectorAll('.admin-only');
+
+            if (isAdmin && !activeSnapshot) {
+                loginBtn.classList.add('hidden');
+                activeControls.classList.remove('hidden');
+                adminElements.forEach(el => el.classList.remove('hidden'));
+            } else if (isAdmin && activeSnapshot) {
+                // W trybie podglądu Time Machine nie edytujemy listy archiwalnej
+                loginBtn.classList.add('hidden');
+                activeControls.classList.remove('hidden');
+                adminElements.forEach(el => el.classList.add('hidden'));
+            } else {
+                loginBtn.classList.remove('hidden');
+                activeControls.classList.add('hidden');
+                adminElements.forEach(el => el.classList.add('hidden'));
+            }
+
+            refreshCurrentViews();
+        }
+
+        // ==================== NAWIGACJA ZAKŁADEK ====================
+
+        window.switchTab = (tabName) => {
+            currentTab = tabName;
+
+            // Ukryj wszystkie sekcje
+            ['demonlist', 'leaderboard', 'timemachine'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${t}`);
+                btn.classList.remove('bg-pc-accent', 'text-white', 'shadow');
+                btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-pc-card');
+            });
+
+            // Pokaż wybraną sekcję
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('bg-pc-accent', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-pc-card');
+
+            refreshCurrentViews();
+        };
+
+        function refreshCurrentViews() {
+            updateFooterStats();
+            if (currentTab === 'demonlist') renderDemonlist();
+            if (currentTab === 'leaderboard') renderLeaderboard();
+            if (currentTab === 'timemachine') renderTimeMachine();
+
+            // Jeśli modal szczegółów levelu jest otwarty, odśwież go
+            if (!document.getElementById('levelDetailModal').classList.contains('hidden') && selectedLevelId) {
+                openLevelDetail(selectedLevelId);
+            }
+        }
+
+        function getActiveLevelsList() {
+            return activeSnapshot ? (activeSnapshot.levels || []) : liveLevels;
+        }
+
+        // ==================== ZAKŁADKA 1: DEMONLISTA ====================
+
+        window.renderDemonlist = () => {
+            const container = document.getElementById('levelsContainer');
+            const emptyState = document.getElementById('emptyLevelsState');
+            const searchQuery = (document.getElementById('levelSearchInput').value || '').toLowerCase().trim();
+            const listTitle = document.getElementById('listTitle');
+
+            const sourceLevels = getActiveLevelsList();
+
+            if (activeSnapshot) {
+                listTitle.innerHTML = `Demonlista: <span class="text-amber-400">${escapeHtml(activeSnapshot.name)}</span>`;
+            } else {
+                listTitle.textContent = "Obecna Demonlista";
+            }
+
+            const filtered = sourceLevels.filter(lvl =>
+                lvl.name.toLowerCase().includes(searchQuery) ||
+                lvl.creator.toLowerCase().includes(searchQuery) ||
+                lvl.verifier.toLowerCase().includes(searchQuery)
+            );
+
+            container.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const canEdit = isAdmin && !activeSnapshot;
+
+            filtered.forEach((lvl) => {
+                const rankColor = lvl.rank === 1 ? 'text-amber-400' : (lvl.rank === 2 ? 'text-slate-300' : (lvl.rank === 3 ? 'text-amber-600' : 'text-indigo-400'));
+                const completionsCount = (lvl.records || []).filter(r => r.percent === 100).length;
+
+                const card = document.createElement('div');
+                card.className = "level-card bg-pc-surface border border-pc-border rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 cursor-pointer relative group";
+                card.onclick = (e) => {
+                    // Ignoruj kliknięcie jeśli kliknięto w przyciski admina
+                    if (e.target.closest('.admin-action-btn')) return;
+                    openLevelDetail(lvl.id);
+                };
+
+                card.innerHTML = `
+                    <!-- Miniaturka po lewej -->
+                    <div class="relative w-full sm:w-44 h-36 sm:h-24 rounded-xl overflow-hidden bg-pc-bg shrink-0 border border-white/5">
+                        <img src="${escapeHtml(lvl.image || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" alt="${escapeHtml(lvl.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute top-2 left-2 bg-black/75 backdrop-blur-md px-2.5 py-0.5 rounded-lg border border-white/10 font-mono font-black text-sm ${rankColor}">
+                            #${lvl.rank}
+                        </div>
+                    </div>
+
+                    <!-- Środek: Nazwa, twórca, weryfikator -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="font-mono font-black text-lg sm:text-xl ${rankColor}">#${lvl.rank}</span>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-white truncate group-hover:text-indigo-400 transition">${escapeHtml(lvl.name)}</h3>
+                            <span class="demon-badge text-red-300 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">${escapeHtml(lvl.difficulty || 'Extreme Demon')}</span>
+                        </div>
+                        <div class="text-xs sm:text-sm text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <span>Twórca: <strong class="text-slate-200 font-medium">${escapeHtml(lvl.creator)}</strong></span>
+                            <span>Weryfikacja: <strong class="text-slate-200 font-medium">${escapeHtml(lvl.verifier)}</strong></span>
+                            <span class="hidden md:inline text-slate-500 font-mono text-xs">ID: ${escapeHtml(lvl.gdId)}</span>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="bg-pc-bg border border-pc-border text-amber-400 font-mono font-semibold px-2.5 py-0.5 rounded-md">
+                                <i class="fa-solid fa-star text-[10px] mr-1"></i>${Number(lvl.points).toFixed(2)} pkt (100%)
+                            </span>
+                            <span class="bg-pc-bg border border-pc-border text-emerald-400 font-mono px-2.5 py-0.5 rounded-md">
+                                Próg: od ${lvl.reqPercent}%
+                            </span>
+                            <span class="bg-pc-bg border border-pc-border text-slate-300 px-2.5 py-0.5 rounded-md">
+                                <i class="fa-solid fa-check text-emerald-400 mr-1"></i>${completionsCount} ukończeń
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Kontrolki Admina (Przesuwanie miejsc 1, 2, 3..., Edycja, Usuwanie) -->
+                    ${canEdit ? `
+                    <div class="admin-action-btn flex sm:flex-col items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-pc-border shrink-0">
+                        <div class="flex items-center gap-1 bg-pc-bg p-1 rounded-xl border border-pc-border">
+                            <button onclick="moveLevelRank('${lvl.id}', -1)" ${lvl.rank === 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-pc-card hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-pc-card text-white flex items-center justify-center transition" title="Przesuń wyżej">
+                                <i class="fa-solid fa-chevron-up text-xs"></i>
+                            </button>
+                            <input type="number" min="1" max="${liveLevels.length}" value="${lvl.rank}" onchange="setLevelExactRank('${lvl.id}', this.value)" class="w-11 h-8 bg-transparent text-center font-mono text-xs font-bold text-white outline-none border-x border-pc-border" title="Wpisz dokładne miejsce">
+                            <button onclick="moveLevelRank('${lvl.id}', 1)" ${lvl.rank === liveLevels.length ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-pc-card hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-pc-card text-white flex items-center justify-center transition" title="Przesuń niżej">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openLevelFormModal('${lvl.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition" title="Edytuj level">
+                                <i class="fa-solid fa-pen"></i> Edytuj
+                            </button>
+                            <button onclick="confirmDeleteLevel('${lvl.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 text-xs font-semibold transition" title="Usuń level">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ` : `
+                    <div class="hidden sm:flex items-center text-slate-500 group-hover:text-indigo-400 transition pr-2">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </div>
+                    `}
+                `;
+                container.appendChild(card);
+            });
+        };
+
+        // Zmiana pozycji o +1 / -1
+        window.moveLevelRank = async (levelId, direction) => {
+            if (!isAdmin || activeSnapshot) return;
+            const index = liveLevels.findIndex(l => l.id === levelId);
+            if (index === -1) return;
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= liveLevels.length) return;
+
+            const temp = liveLevels[index];
+            liveLevels[index] = liveLevels[targetIndex];
+            liveLevels[targetIndex] = temp;
+
+            liveLevels.forEach((lvl, idx) => lvl.rank = idx + 1);
+            await persistLevelsToFirestore(false);
+        };
+
+        // Wpisanie dokładnego numeru pozycji (np. z 2 na 3)
+        window.setLevelExactRank = async (levelId, newRankRaw) => {
+            if (!isAdmin || activeSnapshot) return;
+            let newRank = parseInt(newRankRaw, 10);
+            if (isNaN(newRank)) return;
+            newRank = Math.max(1, Math.min(liveLevels.length, newRank));
+
+            const currentIndex = liveLevels.findIndex(l => l.id === levelId);
+            if (currentIndex === -1) return;
+
+            const [movedItem] = liveLevels.splice(currentIndex, 1);
+            liveLevels.splice(newRank - 1, 0, movedItem);
+
+            liveLevels.forEach((lvl, idx) => lvl.rank = idx + 1);
+            await persistLevelsToFirestore(false);
+        };
+
+        // ==================== SZCZEGÓŁY LEVELU I REKORDY ====================
+
+        window.openLevelDetail = (levelId) => {
+            const sourceLevels = getActiveLevelsList();
+            const lvl = sourceLevels.find(l => l.id === levelId);
+            if (!lvl) return;
+
+            selectedLevelId = levelId;
+
+            document.getElementById('detailImg').src = lvl.image || FALLBACK_IMG;
+            document.getElementById('detailImg').onerror = function() { this.src = FALLBACK_IMG; };
+            document.getElementById('detailRank').textContent = `#${lvl.rank}`;
+            document.getElementById('detailDifficulty').textContent = lvl.difficulty || 'Extreme Demon';
+            document.getElementById('detailName').textContent = lvl.name;
+            document.getElementById('detailPoints').textContent = `${Number(lvl.points).toFixed(2)} pkt`;
+            document.getElementById('detailCreator').textContent = lvl.creator;
+            document.getElementById('detailVerifier').textContent = lvl.verifier;
+            document.getElementById('detailLevelId').textContent = lvl.gdId;
+            document.getElementById('detailReqPercent').textContent = `od ${lvl.reqPercent}%`;
+            document.getElementById('detailMusic').textContent = lvl.music || 'Brak danych';
+            document.getElementById('recordThresholdHint').textContent = `Wymagany progres dla tego levelu: od ${lvl.reqPercent}% (jako Admin możesz zapisać dowolny wynik).`;
+
+            // Pokaż/ukryj formularz dodawania gracza
+            const adminForm = document.getElementById('detailAdminRecordForm');
+            if (isAdmin && !activeSnapshot) {
+                adminForm.classList.remove('hidden');
+            } else {
+                adminForm.classList.add('hidden');
+            }
+
+            // Renderowanie listy graczy w levelu
+            const records = [...(lvl.records || [])].sort((a, b) => b.percent - a.percent);
+            document.getElementById('detailRecordsCount').textContent = records.length;
+
+            const recordsList = document.getElementById('detailRecordsList');
+            recordsList.innerHTML = '';
+
+            if (records.length === 0) {
+                recordsList.innerHTML = `<div class="text-center py-6 text-sm text-slate-500 bg-pc-bg/50 rounded-xl border border-pc-border">Brak zapisanych graczy dla tego poziomu.</div>`;
+            } else {
+                records.forEach(rec => {
+                    const isComplete = rec.percent === 100;
+                    const earnedPts = calculateRecordPoints(lvl, rec.percent);
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between bg-pc-bg border border-pc-border px-4 py-2.5 rounded-xl";
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-8 h-8 rounded-lg ${isComplete ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'} flex items-center justify-center font-mono text-xs font-bold shrink-0">
+                                ${rec.percent}%
+                            </span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-white truncate flex items-center gap-2">
+                                    <span>${escapeHtml(rec.player)}</span>
+                                    ${isComplete ? '<span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-semibold">VICTOR</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-400 font-mono">+${earnedPts.toFixed(2)} pkt</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${rec.video ? `
+                            <a href="${escapeHtml(rec.video)}" target="_blank" rel="noopener noreferrer" class="text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/30 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-brands fa-youtube"></i> <span class="hidden sm:inline">Dowód</span>
+                            </a>` : ''}
+                            ${(isAdmin && !activeSnapshot) ? `
+                            <button onclick="deleteRecord('${lvl.id}', '${rec.id}')" class="text-slate-400 hover:text-red-400 p-1.5 transition" title="Usuń rekord">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>` : ''}
+                        </div>
+                    `;
+                    recordsList.appendChild(row);
+                });
+            }
+
+            openModal('levelDetailModal');
+        };
+
+        window.copyLevelId = () => {
+            const idText = document.getElementById('detailLevelId').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = idText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Skopiowano ID levelu: ${idText}`, "success");
+        };
+
+        window.handleAddRecord = async (e) => {
+            e.preventDefault();
+            if (!isAdmin || activeSnapshot || !selectedLevelId) return;
+
+            const lvl = liveLevels.find(l => l.id === selectedLevelId);
+            if (!lvl) return;
+
+            const player = document.getElementById('recPlayerName').value.trim();
+            const percent = parseInt(document.getElementById('recPercent').value, 10);
+            const video = document.getElementById('recVideoUrl').value.trim();
+
+            if (!player || isNaN(percent) || percent < 1 || percent > 100) return;
+
+            if (!lvl.records) lvl.records = [];
+
+            // Sprawdź czy gracz ma już rekord na tym levelu — zaktualizuj jeśli nowy jest lepszy lub nadpisz
+            const existingIdx = lvl.records.findIndex(r => r.player.toLowerCase() === player.toLowerCase());
+            const newRec = {
+                id: 'rec_' + Date.now(),
+                player,
+                percent,
+                video
+            };
+
+            if (existingIdx !== -1) {
+                lvl.records[existingIdx] = newRec;
+            } else {
+                lvl.records.push(newRec);
+            }
+
+            document.getElementById('recPlayerName').value = '';
+            document.getElementById('recPercent').value = '100';
+            document.getElementById('recVideoUrl').value = '';
+
+            if (percent < lvl.reqPercent) {
+                showToast(`Dodano wynik ${percent}% (poniżej standardowego progu ${lvl.reqPercent}%).`, "info");
+            }
+
+            await persistLevelsToFirestore(false);
+        };
+
+        window.deleteRecord = async (levelId, recordId) => {
+            if (!isAdmin || activeSnapshot) return;
+            const lvl = liveLevels.find(l => l.id === levelId);
+            if (!lvl || !lvl.records) return;
+
+            lvl.records = lvl.records.filter(r => r.id !== recordId);
+            await persistLevelsToFirestore(false);
+        };
+
+        // ==================== DODAWANIE / EDYCJA / USUWANIE LEVELU ====================
+
+        window.openLevelFormModal = (levelId = null) => {
+            if (!isAdmin || activeSnapshot) return;
+
+            const title = document.getElementById('levelFormTitle');
+            const idField = document.getElementById('editLevelIdField');
+
+            if (levelId) {
+                const lvl = liveLevels.find(l => l.id === levelId);
+                if (!lvl) return;
+                title.innerHTML = `<i class="fa-solid fa-pen-to-square text-indigo-400"></i> Edytuj Level: ${escapeHtml(lvl.name)}`;
+                idField.value = lvl.id;
+                document.getElementById('formLevelName').value = lvl.name;
+                document.getElementById('formLevelRank').value = lvl.rank;
+                document.getElementById('formLevelImage').value = lvl.image || '';
+                document.getElementById('formLevelCreator').value = lvl.creator;
+                document.getElementById('formLevelVerifier').value = lvl.verifier;
+                document.getElementById('formLevelGdId').value = lvl.gdId;
+                document.getElementById('formLevelDifficulty').value = lvl.difficulty || 'Extreme Demon';
+                document.getElementById('formLevelMusic').value = lvl.music || '';
+                document.getElementById('formLevelPoints').value = lvl.points;
+                document.getElementById('formLevelReqPercent').value = lvl.reqPercent;
+            } else {
+                title.innerHTML = `<i class="fa-solid fa-plus text-indigo-400"></i> Dodaj Nowy Level`;
+                idField.value = '';
+                document.getElementById('formLevelName').value = '';
+                document.getElementById('formLevelRank').value = liveLevels.length + 1;
+                document.getElementById('formLevelImage').value = '';
+                document.getElementById('formLevelCreator').value = '';
+                document.getElementById('formLevelVerifier').value = '';
+                document.getElementById('formLevelGdId').value = '';
+                document.getElementById('formLevelDifficulty').value = 'Extreme Demon';
+                document.getElementById('formLevelMusic').value = '';
+                document.getElementById('formLevelPoints').value = '200';
+                document.getElementById('formLevelReqPercent').value = '75';
+            }
+
+            openModal('levelFormModal');
+        };
+
+        window.handleSaveLevel = async (e) => {
+            e.preventDefault();
+            if (!isAdmin || activeSnapshot) return;
+
+            const existingId = document.getElementById('editLevelIdField').value;
+            const name = document.getElementById('formLevelName').value.trim();
+            let targetRank = parseInt(document.getElementById('formLevelRank').value, 10) || 1;
+            const image = document.getElementById('formLevelImage').value.trim();
+            const creator = document.getElementById('formLevelCreator').value.trim();
+            const verifier = document.getElementById('formLevelVerifier').value.trim();
+            const gdId = document.getElementById('formLevelGdId').value.trim();
+            const difficulty = document.getElementById('formLevelDifficulty').value;
+            const music = document.getElementById('formLevelMusic').value.trim();
+            const points = parseFloat(document.getElementById('formLevelPoints').value) || 100;
+            const reqPercent = parseInt(document.getElementById('formLevelReqPercent').value, 10) || 75;
+
+            if (existingId) {
+                const idx = liveLevels.findIndex(l => l.id === existingId);
+                if (idx !== -1) {
+                    const updatedLevel = {
+                        ...liveLevels[idx],
+                        name,
+                        image,
+                        creator,
+                        verifier,
+                        gdId,
+                        difficulty,
+                        music,
+                        points,
+                        reqPercent
+                    };
+                    liveLevels.splice(idx, 1);
+                    targetRank = Math.max(1, Math.min(liveLevels.length + 1, targetRank));
+                    liveLevels.splice(targetRank - 1, 0, updatedLevel);
+                }
+            } else {
+                const newLevel = {
+                    id: 'lvl_' + Date.now(),
+                    rank: targetRank,
+                    name,
+                    image,
+                    creator,
+                    verifier,
+                    gdId,
+                    difficulty,
+                    music,
+                    points,
+                    reqPercent,
+                    records: []
+                };
+                targetRank = Math.max(1, Math.min(liveLevels.length + 1, targetRank));
+                liveLevels.splice(targetRank - 1, 0, newLevel);
+            }
+
+            liveLevels.forEach((lvl, i) => lvl.rank = i + 1);
+            closeModal('levelFormModal');
+            await persistLevelsToFirestore(false);
+        };
+
+        window.confirmDeleteLevel = (levelId) => {
+            if (!isAdmin || activeSnapshot) return;
+            const lvl = liveLevels.find(l => l.id === levelId);
+            if (!lvl) return;
+
+            openConfirmDialog(
+                "Usuń poziom z Demonlisty",
+                `Czy na pewno chcesz trwale usunąć "${lvl.name}" (#${lvl.rank}) wraz ze wszystkimi jego rekordami? Pozycje pozostałych leveli zostaną automatycznie przeliczone.`,
+                async () => {
+                    liveLevels = liveLevels.filter(l => l.id !== levelId);
+                    liveLevels.forEach((item, idx) => item.rank = idx + 1);
+                    await persistLevelsToFirestore(false);
+                }
+            );
+        };
+
+        // ==================== ZAKŁADKA 2: LEADERBOARD ====================
+
+        function calculateRecordPoints(level, percent) {
+            const basePts = Number(level.points) || 0;
+            const req = Number(level.reqPercent) || 100;
+
+            if (percent >= 100) {
+                return basePts;
+            }
+            if (percent >= req) {
+                // Skalowanie od 35% do 75% punktów bazowych za progres od progu do 99%
+                if (req >= 100) return basePts * 0.5;
+                const ratio = (percent - req) / (100 - req);
+                const multiplier = 0.35 + (ratio * 0.40);
+                return basePts * multiplier;
+            }
+            // Jeśli wynik jest poniżej progu (np. ręcznie dodany przez admina), daje minimalny ułamek
+            return basePts * 0.1;
+        }
+
+        function computeLeaderboardData() {
+            const sourceLevels = getActiveLevelsList();
+            const playersMap = new Map();
+
+            sourceLevels.forEach(lvl => {
+                (lvl.records || []).forEach(rec => {
+                    const key = rec.player.trim().toLowerCase();
+                    if (!playersMap.has(key)) {
+                        playersMap.set(key, {
+                            name: rec.player.trim(),
+                            totalPoints: 0,
+                            completions: 0,
+                            progresses: 0,
+                            entries: []
+                        });
+                    }
+                    const pData = playersMap.get(key);
+                    const pts = calculateRecordPoints(lvl, rec.percent);
+                    pData.totalPoints += pts;
+                    if (rec.percent === 100) pData.completions++;
+                    else pData.progresses++;
+
+                    pData.entries.push({
+                        levelName: lvl.name,
+                        levelRank: lvl.rank,
+                        percent: rec.percent,
+                        pointsEarned: pts,
+                        video: rec.video
+                    });
+                });
+            });
+
+            const sortedPlayers = Array.from(playersMap.values()).sort((a, b) => b.totalPoints - a.totalPoints);
+            sortedPlayers.forEach((p, idx) => {
+                p.rank = idx + 1;
+                p.entries.sort((a, b) => b.pointsEarned - a.pointsEarned);
+            });
+
+            return sortedPlayers;
+        }
+
+        window.renderLeaderboard = () => {
+            const container = document.getElementById('leaderboardContainer');
+            const query = (document.getElementById('playerSearchInput').value || '').toLowerCase().trim();
+            const players = computeLeaderboardData().filter(p => p.name.toLowerCase().includes(query));
+
+            container.innerHTML = '';
+
+            if (players.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-pc-surface border border-pc-border rounded-2xl p-12 text-center">
+                        <i class="fa-solid fa-users-slash text-4xl text-slate-600 mb-3"></i>
+                        <h3 class="text-lg font-bold text-slate-300">Brak graczy w rankingu</h3>
+                        <p class="text-sm text-slate-500 mt-1">Dodaj rekordy graczy w szczegółach poziomów na Demonliście, aby zobaczyć ranking.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            players.forEach(player => {
+                let badgeHtml = `<span class="font-mono font-bold text-slate-400 text-base w-9 text-center">#${player.rank}</span>`;
+                let borderClass = "border-pc-border";
+
+                if (player.rank === 1) {
+                    badgeHtml = `<div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center shadow"><i class="fa-solid fa-crown"></i></div>`;
+                    borderClass = "border-amber-500/40 bg-gradient-to-r from-amber-500/5 to-pc-surface";
+                } else if (player.rank === 2) {
+                    badgeHtml = `<div class="w-9 h-9 rounded-xl bg-slate-400/20 border border-slate-300/40 text-slate-200 flex items-center justify-center"><i class="fa-solid fa-medal"></i></div>`;
+                    borderClass = "border-slate-400/30";
+                } else if (player.rank === 3) {
+                    badgeHtml = `<div class="w-9 h-9 rounded-xl bg-amber-700/20 border border-amber-600/40 text-amber-500 flex items-center justify-center"><i class="fa-solid fa-award"></i></div>`;
+                    borderClass = "border-amber-700/30";
+                }
+
+                const card = document.createElement('div');
+                card.className = `level-card bg-pc-surface border ${borderClass} rounded-2xl p-4 flex items-center justify-between gap-4 cursor-pointer`;
+                card.onclick = () => openPlayerDetailModal(player);
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        ${badgeHtml}
+                        <div class="min-w-0">
+                            <h3 class="text-base sm:text-lg font-extrabold text-white truncate">${escapeHtml(player.name)}</h3>
+                            <div class="text-xs text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5">
+                                <span class="text-emerald-400 font-medium"><i class="fa-solid fa-check-circle mr-1"></i>${player.completions} ukończonych</span>
+                                ${player.progresses > 0 ? `<span class="text-indigo-400 font-medium"><i class="fa-solid fa-chart-line mr-1"></i>${player.progresses} progresów</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-base sm:text-xl font-mono font-black text-amber-400">${player.totalPoints.toFixed(2)}</div>
+                        <div class="text-[11px] text-slate-500 uppercase font-semibold">punktów</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+
+        function openPlayerDetailModal(player) {
+            document.getElementById('playerModalRank').textContent = `Pozycja w rankingu: #${player.rank}`;
+            document.getElementById('playerModalName').textContent = player.name;
+            document.getElementById('playerModalPoints').textContent = `${player.totalPoints.toFixed(2)} pkt`;
+
+            const list = document.getElementById('playerModalRecords');
+            list.innerHTML = '';
+
+            player.entries.forEach(entry => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between bg-pc-bg border border-pc-border p-3 rounded-xl";
+                item.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-white truncate">
+                            <span class="font-mono text-indigo-400 mr-1">#${entry.levelRank}</span> ${escapeHtml(entry.levelName)}
+                        </div>
+                        <div class="text-xs text-slate-400">Wynik: <strong class="${entry.percent === 100 ? 'text-emerald-400' : 'text-indigo-300'}">${entry.percent}%</strong></div>
+                    </div>
+                    <div class="text-right font-mono text-sm font-bold text-amber-400 shrink-0">
+                        +${entry.pointsEarned.toFixed(2)} pkt
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+
+            openModal('playerDetailModal');
+        }
+
+        // ==================== ZAKŁADKA 3: TIME MACHINE ====================
+
+        window.renderTimeMachine = () => {
+            const container = document.getElementById('snapshotsContainer');
+            container.innerHTML = '';
+
+            if (snapshots.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-pc-surface border border-pc-border rounded-2xl p-12 text-center">
+                        <i class="fa-solid fa-box-archive text-4xl text-slate-600 mb-3"></i>
+                        <h3 class="text-lg font-bold text-slate-300">Brak zapisanych wersji archiwalnych</h3>
+                        <p class="text-sm text-slate-500 mt-1">Administrator może zapisać obecny stan Demonlisty w dowolnym momencie, tworząc punkt w historii.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            snapshots.forEach(snap => {
+                const dateStr = snap.createdAt ? new Date(snap.createdAt).toLocaleString('pl-PL', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                }) : 'Brak daty';
+
+                const top1Name = (snap.levels && snap.levels.length > 0) ? snap.levels[0].name : 'Brak';
+                const isCurrentlyViewing = activeSnapshot && activeSnapshot.id === snap.id;
+
+                const card = document.createElement('div');
+                card.className = `bg-pc-surface border ${isCurrentlyViewing ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-pc-border'} rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-lg font-extrabold text-white">${escapeHtml(snap.name)}</h3>
+                            <span class="text-[11px] font-mono bg-pc-bg border border-pc-border text-slate-400 px-2.5 py-1 rounded-lg shrink-0">
+                                ${dateStr}
+                            </span>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                            <span><i class="fa-solid fa-layer-group text-indigo-400 mr-1"></i>Poziomów: <strong class="text-slate-200">${(snap.levels || []).length}</strong></span>
+                            <span><i class="fa-solid fa-crown text-amber-400 mr-1"></i>Top 1: <strong class="text-slate-200">${escapeHtml(top1Name)}</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-pc-border">
+                        <button onclick="loadSnapshot('${snap.id}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>${isCurrentlyViewing ? 'Aktualnie otwarta' : 'Otwórz tę wersję'}</span>
+                        </button>
+
+                        ${isAdmin ? `
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openRenameSnapshotModal('${snap.id}')" class="bg-pc-card hover:bg-pc-hover text-slate-300 border border-pc-border px-3 py-2 rounded-xl text-xs font-semibold transition" title="Zmień nazwę">
+                                <i class="fa-solid fa-pen"></i> Zmień nazwę
+                            </button>
+                            <button onclick="confirmDeleteSnapshot('${snap.id}')" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 px-3 py-2 rounded-xl text-xs font-semibold transition" title="Usuń archiwum">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+
+        window.createSnapshot = async () => {
+            if (!isAdmin) return;
+            const nameInput = document.getElementById('newSnapshotName');
+            const name = nameInput.value.trim();
+            if (!name) {
+                showToast("Wpisz nazwę dla zapisywanej kopii Demonlisty!", "error");
+                nameInput.focus();
+                return;
+            }
+
+            const snapId = 'snap_' + Date.now();
+            const snapshotData = {
+                name,
+                createdAt: Date.now(),
+                levels: JSON.parse(JSON.stringify(liveLevels))
+            };
+
+            if (!db || !currentUser) {
+                snapshots.unshift({ id: snapId, ...snapshotData });
+                nameInput.value = '';
+                renderTimeMachine();
+                showToast("Zapisano migawkę Time Machine!", "success");
+                return;
+            }
+
+            try {
+                const snapDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'demonlist_snapshots', snapId);
+                await setDoc(snapDocRef, snapshotData);
+                nameInput.value = '';
+                showToast(`Zapisano archiwum "${name}" dla wszystkich odwiedzających!`, "success");
+            } catch (err) {
+                console.error("Błąd zapisu migawki:", err);
+                showToast("Błąd zapisu migawki Time Machine.", "error");
+            }
+        };
+
+        window.loadSnapshot = (snapId) => {
+            const snap = snapshots.find(s => s.id === snapId);
+            if (!snap) return;
+
+            activeSnapshot = snap;
+            const dateStr = snap.createdAt ? new Date(snap.createdAt).toLocaleDateString('pl-PL') : '';
+            document.getElementById('tmBannerName').textContent = snap.name;
+            document.getElementById('tmBannerDate').textContent = dateStr ? `(${dateStr})` : '';
+            document.getElementById('timeMachineBanner').classList.remove('hidden');
+
+            updateAdminUI();
+            switchTab('demonlist');
+            showToast(`Załadowano archiwalną listę: ${snap.name}`, "info");
+        };
+
+        window.exitTimeMachine = () => {
+            activeSnapshot = null;
+            document.getElementById('timeMachineBanner').classList.add('hidden');
+            updateAdminUI();
+            switchTab('demonlist');
+            showToast("Powrócono do aktualnej Demonlisty.", "success");
+        };
+
+        window.openRenameSnapshotModal = (snapId) => {
+            const snap = snapshots.find(s => s.id === snapId);
+            if (!snap) return;
+            document.getElementById('renameSnapshotId').value = snap.id;
+            document.getElementById('renameSnapshotInput').value = snap.name;
+            openModal('renameSnapshotModal');
+        };
+
+        window.saveRenamedSnapshot = async () => {
+            if (!isAdmin) return;
+            const snapId = document.getElementById('renameSnapshotId').value;
+            const newName = document.getElementById('renameSnapshotInput').value.trim();
+            if (!newName) return;
+
+            const snap = snapshots.find(s => s.id === snapId);
+            if (!snap) return;
+
+            closeModal('renameSnapshotModal');
+
+            if (!db || !currentUser) {
+                snap.name = newName;
+                renderTimeMachine();
+                return;
+            }
+
+            try {
+                const snapDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'demonlist_snapshots', snapId);
+                await setDoc(snapDocRef, { name: newName }, { merge: true });
+                showToast("Zmieniono nazwę archiwum.", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Nie udało się zmienić nazwy.", "error");
+            }
+        };
+
+        window.confirmDeleteSnapshot = (snapId) => {
+            if (!isAdmin) return;
+            const snap = snapshots.find(s => s.id === snapId);
+            if (!snap) return;
+
+            openConfirmDialog(
+                "Usuń kopię Time Machine",
+                `Czy na pewno chcesz usunąć zapisaną wersję "${snap.name}"?`,
+                async () => {
+                    if (activeSnapshot && activeSnapshot.id === snapId) {
+                        exitTimeMachine();
+                    }
+                    if (!db || !currentUser) {
+                        snapshots = snapshots.filter(s => s.id !== snapId);
+                        renderTimeMachine();
+                        return;
+                    }
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'demonlist_snapshots', snapId));
+                        showToast("Usunięto kopię historyczną.", "success");
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Błąd usuwania archiwum.", "error");
+                    }
+                }
+            );
+        };
+
+        // ==================== POMOCNICZE FUNKCJE UI ====================
+
+        window.openModal = (id) => {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = (id) => {
+            document.getElementById(id).classList.add('hidden');
+            if (id === 'levelDetailModal') selectedLevelId = null;
+        };
+
+        function openConfirmDialog(title, message, onConfirmCallback) {
+            document.getElementById('confirmDialogTitle').textContent = title;
+            document.getElementById('confirmDialogMessage').textContent = message;
+            const btn = document.getElementById('confirmDialogBtn');
+            btn.onclick = () => {
+                closeModal('confirmDialogModal');
+                onConfirmCallback();
+            };
+            openModal('confirmDialogModal');
+        }
+
+        function updateFooterStats() {
+            const list = getActiveLevelsList();
+            let totalRecords = 0;
+            list.forEach(l => totalRecords += (l.records ? l.records.length : 0));
+            document.getElementById('footerStats').textContent = `Poziomów: ${list.length} | Zarejestrowanych rekordów: ${totalRecords}`;
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
+                error: "bg-red-950/95 border-red-500/50 text-red-200",
+                info: "bg-pc-surface/95 border-indigo-500/50 text-slate-200"
+            };
+            const icons = {
+                success: "fa-circle-check text-emerald-400",
+                error: "fa-circle-exclamation text-red-400",
+                info: "fa-circle-info text-indigo-400"
+            };
+
+            toast.className = `pointer-events-auto border ${styles[type] || styles.info} backdrop-blur-md px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5 animate-slide-in max-w-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Start aplikacji po załadowaniu DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
