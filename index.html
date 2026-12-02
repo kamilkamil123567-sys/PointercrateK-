@@ -563,7 +563,15 @@
 
         // Konfiguracja środowiska
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'gd-demonlist-pl';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+const firebaseConfig = {
+  apiKey: "AIzaSyBRX0bD10X8FUbzv-B_27lDwkJbM2pWCdY",
+  authDomain: "pointercrate-6f07a.firebaseapp.com",
+  projectId: "pointercrate-6f07a",
+  storageBucket: "pointercrate-6f07a.firebasestorage.app",
+  messagingSenderId: "241212640040",
+  appId: "1:241212640040:web:eb751573ddeb806f2bde1d",
+  measurementId: "G-MVZNCD6M7E"
+};
 
         let db = null;
         let auth = null;
